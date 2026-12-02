@@ -190,7 +190,8 @@ nav.steps .badge{position:absolute;top:6px;left:calc(50% + 10px);font-size:11px;
 
 <script>
 // ---------- Konfiguration je Altersklasse (Quellen: Sichtungsberichte Kamen 11/2026, Herbstlehrgang 2026, DTB Talent Cup Wettspielordnung und Testmanual 2025) ----------
-const PERS=["Ehrgeiz","Durchhalten","Selbstständig","Umgang mit Fehlern","Freude","Coachbar","Team"];
+const PERS=["Ehrgeiz","Durchhalten","Freude","Coachbar","Team"];
+const INHALTE=["Laufschule","Antritt","Richtungswechsel und Abbremsen","Sprungschule","Wurf und Rotation","Rumpf und Kraft","Koordination mit Ball","Staffeln","Spielformen","Talent Performance Test"];
 const CFG={
  U9:{jg:"Jahrgang 2017, ab 2027 Jahrgang 2018",jgs:[2017,2018],staffel:true,
   fokus:["Allgemeine athletische Grundausbildung, Laufkoordination, Sprungschule","Richtungswechsel mit Abbremsen und Recovery Schritt","Rotationskraft über seitliche Medizinballwürfe","Vielseitigkeit ohne frühe Spezialisierung, relatives Alter mitdenken"],
@@ -242,9 +243,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const disp=n=>{const p=String(n).split(",").map(x=>x.trim());return p.length>1&&p[1]?p[1]+" "+p[0]:n};
 const sortN=(a,b)=>a.localeCompare(b,"de");
 const kidOf=n=>{const d=S.kinder[n]||(S.kinder[n]={mess:{},mot:{},pers:{},notiz:"",tags:[]});d.mess=d.mess||{};d.mot=d.mot||{};d.pers=d.pers||{};d.tags=d.tags||[];return d};
-const total=()=>{const c=CFG[S.ak];return c.mess.length+c.mot.length+PERS.length};
-const done=n=>{const d=S.kinder[n];if(!d)return 0;return[d.mess,d.mot,d.pers].reduce((a,o)=>a+Object.values(o||{}).filter(Boolean).length,0)};
-const crits=()=>{const c=CFG[S.ak];return[...c.mess.map(k=>({g:"mess",k,sec:"Messwerte"})),...c.mot.map(k=>({g:"mot",k,sec:"Motorik"})),...PERS.map(k=>({g:"pers",k,sec:"Persönlichkeit"}))]};
+const total=()=>{const c=CFG[S.ak];return c.mot.length+PERS.length};
+const done=n=>{const d=S.kinder[n];if(!d)return 0;return[d.mot,d.pers].reduce((a,o)=>a+Object.values(o||{}).filter(Boolean).length,0)};
+const crits=()=>{const c=CFG[S.ak];return[...c.mot.map(k=>({g:"mot",k,sec:"Motorik"})),...PERS.map(k=>({g:"pers",k,sec:"Persönlichkeit"})),...c.mess.map(k=>({g:"mess",k,sec:"Messwerte (optional)"}))]};
 const fmtD=d=>{try{return new Date(d+"T12:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"})}catch(e){return d}};
 const grpOf=n=>S.gruppen[n]||"";
 const hasGrp=()=>S.anwesend.some(n=>grpOf(n));
@@ -282,6 +283,7 @@ function vKinder(){
   <div class="field"><span class="lbl" id="akl">Altersklasse</span><div role="group" aria-labelledby="akl">${segs("ak",S.ak,Object.keys(CFG).map(a=>[a,a]),"fill")}</div><p class="hint">${esc(c.jg)}</p></div>
   <div class="grid2"><div class="field"><label class="lbl" for="f_datum">Datum</label><input id="f_datum" type="date" data-head="datum" value="${esc(S.datum)}"></div>
   <div class="field"><label class="lbl" for="f_lg">LG Nummer</label><input id="f_lg" inputmode="numeric" data-head="lg" value="${esc(S.lg)}" placeholder="z. B. 5"></div></div>
+  ${inhaltBox()}
   <details><summary>Trainer, Dauer und Thema</summary><div class="grid2"><div class="field"><label class="lbl" for="f_tr">Trainer</label><input id="f_tr" data-head="trainer" value="${esc(S.trainer)}"></div><div class="field"><label class="lbl" for="f_du">Dauer</label><input id="f_du" data-head="dauer" value="${esc(S.dauer)}" placeholder="90 min"></div></div><div class="field"><label class="lbl" for="f_th">Thema</label><input id="f_th" data-head="thema" value="${esc(S.thema)}"></div></details>
   <details><summary>Worauf heute achten</summary><ul class="fokus">${c.fokus.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></details>
  </section>`;
@@ -301,6 +303,8 @@ function vKinder(){
  h+=vGruppen();
  h+=`<button class="btn primary wide" data-act="tab" data-tab="bewerten" ${S.anwesend.length?"":"disabled"}>Weiter zum Bewerten</button>`;
  return h}
+function inhaltBox(){const cur=(S.gruppe.inhalte||"").split(",").map(x=>x.trim()).filter(Boolean);
+ return `<div class="field"><label class="lbl" for="g_in0">Inhalte und Übungen</label><div class="chips" style="margin-bottom:8px">${INHALTE.map(x=>`<button class="chip" data-act="inh" data-v="${esc(x)}" aria-pressed="${cur.includes(x)}"><span class="ck" aria-hidden="true">✓</span>${esc(x)}</button>`).join("")}</div><textarea id="g_in0" data-grp="inhalte" placeholder="Antippen oder frei schreiben, z. B. Staffeln Topf Lauf, Hürdenläufe">${esc(S.gruppe.inhalte)}</textarea></div>`}
 function attRow(n){const da=S.anwesend.includes(n),g=grpOf(n),k=esc(n);
  const btns=grpOn()?`<button class="seg ta" data-act="att" data-kid="${k}" data-v="A" aria-pressed="${da&&g==="A"}">A</button><button class="seg tb" data-act="att" data-kid="${k}" data-v="B" aria-pressed="${da&&g==="B"}">B</button>`
   :`<button class="seg ta" data-act="att" data-kid="${k}" data-v="da" aria-pressed="${da}">Da</button>`;
@@ -351,9 +355,9 @@ function vKind(){
  const n=ui.kid,c=CFG[S.ak],d=kidOf(n),i=AL().indexOf(n);
  let h=`<div class="kidstrip" role="group" aria-label="Kind wählen">${AL().map(k=>`<button class="chip" data-act="selkid" data-kid="${esc(k)}" aria-pressed="${k===n}">${esc(disp(k))} ${prog(k)}</button>`).join("")}</div>
  <section class="card"><div class="kidhead"><button class="iconbtn" data-act="step" data-v="-1" aria-label="Vorheriges Kind" ${i?"":"disabled"}>‹</button><h2>${esc(disp(n))}</h2>${prog(n)}<button class="iconbtn" data-act="step" data-v="1" aria-label="Nächstes Kind" ${i<AL().length-1?"":"disabled"}>›</button></div>
- <div class="sec">Messwerte</div><div class="mgrid">${c.mess.map((m,j)=>`<div><label for="m${j}">${esc(m)}</label><input id="m${j}" inputmode="decimal" data-mess="${esc(m)}" data-kid="${esc(n)}" value="${esc(d.mess[m]||"")}"></div>`).join("")}</div>
  <div class="sec">Motorik</div>${c.mot.map(m=>`<div class="rrow"><div class="rl"><b>${esc(m)}</b></div>${rate(n,"mot",m,d.mot[m],m)}</div>`).join("")}
  <div class="sec">Persönlichkeit</div>${PERS.map(p=>`<div class="rrow"><div class="rl"><b>${esc(p)}</b></div>${rate(n,"pers",p,d.pers[p],p)}</div>`).join("")}
+ <details style="margin-top:16px" ${Object.values(d.mess).some(Boolean)?"open":""}><summary>Messwerte (optional)</summary><div class="mgrid">${c.mess.map((m,j)=>`<div><label for="m${j}">${esc(m)}</label><input id="m${j}" inputmode="decimal" data-mess="${esc(m)}" data-kid="${esc(n)}" value="${esc(d.mess[m]||"")}"></div>`).join("")}</div></details>
  <div class="sec">Was fällt auf?</div><div class="chips" role="group" aria-label="Schnellnotizen">${TAGS.map(t=>`<button class="chip" data-act="tag" data-kid="${esc(n)}" data-v="${esc(t)}" aria-pressed="${d.tags.includes(t)}"><span class="ck" aria-hidden="true">✓</span>${esc(t)}</button>`).join("")}</div>
  <label class="sr" for="notiz">Notiz zu ${esc(disp(n))}</label><textarea id="notiz" style="margin-top:10px" data-notiz="1" data-kid="${esc(n)}" placeholder="Notiz zu ${esc(disp(n))}">${esc(d.notiz)}</textarea>
  </section>`;
@@ -401,7 +405,7 @@ function vAbschluss(){
  const fehlt=S.angemeldet.filter(n=>!S.anwesend.includes(n));
  const ohne=S.anwesend.filter(n=>!done(n));
  let h=`<section class="card"><h2>Gruppe</h2>
-  <div class="field"><label class="lbl" for="g_in">Inhalte und Übungen</label><textarea id="g_in" data-grp="inhalte">${esc(g.inhalte)}</textarea></div>
+  ${(g.inhalte||"").trim()?"":`<div class="warn">Inhalte fehlen noch. Ohne sie kann Claude Belastung und Beobachtungen schlecht einordnen.</div>`}${inhaltBox()}
   <div class="field"><span class="lbl" id="rpel">Belastung der Gruppe (RPE 1 bis 10)</span><div role="group" aria-labelledby="rpel">${segs("rpe",String(g.rpe),Array.from({length:10},(_,i)=>[String(i+1),String(i+1)]),"fill")}</div></div>
   <div class="field"><label class="lbl" for="g_st">Stimmung</label><div class="chips" style="margin-bottom:8px">${STIMMUNG.map(s=>`<button class="chip" data-act="stimm" data-v="${s}" aria-pressed="${g.stimmung===s}">${s}</button>`).join("")}</div><input id="g_st" data-grp="stimmung" value="${esc(g.stimmung)}" placeholder="oder eigene Beschreibung"></div>
   <div class="field"><label class="lbl" for="g_be">Absagen, Ausfälle, Besonderheiten</label><textarea id="g_be" data-grp="bes">${esc(g.bes)}</textarea></div>
@@ -454,6 +458,7 @@ document.addEventListener("click",async e=>{
  case "other":ui.other=!ui.other;$("pool").innerHTML=pool();break;
  case "gast":{const g=$("gast").value.trim();if(!g)return toast("Bitte einen Namen eingeben");setKid(g,true);$("gast").value="";$("pool").innerHTML=pool();toast(disp(g)+" hinzugefügt");break}
  case "mode":ui.mode=v;render();break;
+ case "inh":{let l=(S.gruppe.inhalte||"").split(",").map(x=>x.trim()).filter(Boolean);l=l.includes(v)?l.filter(x=>x!==v):[...l,v];S.gruppe.inhalte=l.join(", ");save();const y=scrollY;render();scrollTo(0,y);break}
  case "grp":S.gruppen[n]=grpOf(n)===v?"":v;save();render();break;
  case "grprand":S.gruppen={};shuffle(S.anwesend).forEach((k,j)=>S.gruppen[k]=j%2?"B":"A");save();render();break;
  case "grpmw":{const gg=n=>(kader.find(k=>k.name===n)||{}).g;S.anwesend.forEach(k=>{const x=gg(k);S.gruppen[k]=x==="m"?"A":x==="w"?"B":(S.gruppen[k]||"")});save();render();if(S.anwesend.some(k=>!gg(k)))toast("Bei Gästen ohne Angabe bitte von Hand wählen");break}
